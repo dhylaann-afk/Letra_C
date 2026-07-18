@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Letra C · Sistema Tipográfico Modular Botánico</title>
+<meta name="description" content="Construcción geométrica interactiva de la letra C — sistema tipográfico modular de inspiración botánica.">
+<meta name="theme-color" content="#0d0f0a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,600;9..144,700&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d0f0a;
+  --bg-2:#111309;
+  --bg-3:#161a0f;
+  --paper:#f4efe0;        /* texto claro principal */
+  --paper-dim:#c9c6b6;
+  --leaf-1:#9fc17e;        /* verde claro botánico (acentos) */
+  --leaf-2:#6f8f5c;
+  --leaf-3:#d7e3c4;
+  --bud:#e08a5e;           /* terracota claro */
+  --bud-2:#f0b27e;
+  --line:rgba(244,239,224,.14);
+  --accent:#f0a15e;        /* naranja cálido - hotspots */
+  --btn-bg:#f4efe0;        /* botones claros */
+  --btn-fg:#14170d;
+  --panel-bg:rgba(244,239,224,.045);
+  --ghost-op:.15;
+  --radius:14px;
+  --shadow: 0 16px 40px -14px rgba(0,0,0,.65);
+  --serif: "Fraunces", Georgia, serif;
+  --sans: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+
+  /* recoloreo de estilos del SVG (solo visual, no toca geometría) */
+  --sv-grid:#ff9a8f;
+  --sv-thin: rgba(244,239,224,.42);
+  --sv-thick: rgba(244,239,224,.85);
+  --sv-fill: var(--paper);
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  font-family: var(--sans);
+  background:
+    radial-gradient(1100px 750px at 88% -8%, #16210f 0%, transparent 55%),
+    radial-gradient(900px 700px at -8% 108%, #1c140f 0%, transparent 55%),
+    var(--bg);
+  color: var(--paper);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+::selection{ background: var(--bud); color:#14170d; }
+
+/* ---------- shell ---------- */
+#app{ display:flex; flex-direction:column; min-height:100vh; }
+
+header.top{
+  padding: 22px clamp(16px,4vw,42px) 14px;
+  display:flex; align-items:flex-end; justify-content:space-between; gap:16px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(244,239,224,.03), transparent);
+}
+.brand{ display:flex; align-items:center; gap:14px; }
+.brand-mark{ width:44px; height:44px; flex:none; }
+.brand-mark svg{ width:100%; height:100%; display:block; }
+.brand h1{
+  font-family:var(--serif); font-weight:600; font-size: clamp(18px,2.4vw,26px);
+  margin:0; line-height:1.1; letter-spacing:.2px; color:var(--paper);
+}
+.brand p{ margin:2px 0 0; font-size:12px; color:var(--paper-dim); letter-spacing:.4px; text-transform:uppercase; }
+.top-actions{ display:flex; gap:10px; align-items:center; }
+.chip-btn{
+  border:1px solid var(--line); background:transparent; color:var(--paper);
+  font-family:var(--sans); font-size:12.5px; padding:8px 13px; border-radius:999px;
+  cursor:pointer; display:flex; align-items:center; gap:7px; transition:.18s ease;
+}
+.chip-btn:hover{ background: var(--btn-bg); color:var(--btn-fg); border-color:var(--btn-bg); }
+.chip-btn.is-on{ background: var(--accent); color:#1c1204; border-color:var(--accent); }
+.chip-dot{ width:7px; height:7px; border-radius:50%; background:currentColor; opacity:.7; }
+
+.layout{
+  flex:1; display:grid;
+  grid-template-columns: 250px minmax(0,1fr) 320px;
+  gap: 0;
+}
+@media (max-width: 980px){
+  .layout{ grid-template-columns: 1fr; }
+}
+
+/* ---------- side stage nav ---------- */
+nav.stage-panel{
+  border-right:1px solid var(--line);
+  padding: 18px 12px 30px;
+  background: var(--panel-bg);
+  backdrop-filter: blur(8px);
+  overflow-y:auto;
+}
+nav.stage-panel h2{
+  font-size:11px; text-transform:uppercase; letter-spacing:1.4px; color:var(--paper-dim);
+  margin: 6px 8px 12px; font-weight:600;
+}
+.stage-btn{
+  width:100%; text-align:left; background:transparent; border:1px solid transparent;
+  border-radius:10px; padding:10px 10px; margin-bottom:4px; cursor:pointer;
+  display:flex; gap:10px; align-items:flex-start; font-family:var(--sans); color:var(--paper);
+  transition:.15s ease;
+}
+.stage-btn:hover{ background:rgba(244,239,224,.06); border-color:var(--line); }
+.stage-btn.active{ background:var(--btn-bg); color:var(--btn-fg); box-shadow: var(--shadow); }
+.stage-num{
+  font-family:var(--serif); font-weight:600; font-size:13px;
+  width:22px; height:22px; border-radius:50%; border:1px solid currentColor;
+  display:flex; align-items:center; justify-content:center; flex:none; opacity:.9;
+}
+.stage-label{ font-size:12.6px; line-height:1.3; padding-top:2px; }
+.stage-label b{ display:block; font-size:13px; font-weight:600; }
+
+/* ---------- canvas ---------- */
+main.canvas-area{ display:flex; flex-direction:column; min-width:0; }
+.canvas-top{
+  display:flex; justify-content:space-between; align-items:center;
+  padding: 14px clamp(14px,3vw,28px) 0;
+}
+.stage-tag{ font-size:11.5px; letter-spacing:1.2px; text-transform:uppercase; color:var(--accent); font-weight:600; }
+.stage-title{ font-family:var(--serif); font-size:clamp(20px,2.6vw,30px); margin:2px 0 0; font-weight:600; color:var(--paper); }
+
+.svg-wrap{
+  position:relative; margin: 14px clamp(14px,3vw,28px) 6px;
+  border-radius: var(--radius);
+  background:
+    radial-gradient(650px 420px at 30% 10%, rgba(244,239,224,.05), transparent 60%),
+    var(--bg-3);
+  border:1px solid var(--line);
+  box-shadow: var(--shadow);
+  overflow:hidden;
+  min-height: 46vh;
+  display:flex; align-items:center; justify-content:center;
+  cursor: crosshair;
+}
+.svg-wrap.magnifier-on{ cursor:none; }
+#masterSvg{ width:100%; height:78vh; max-height:760px; display:block; }
+@media (max-width: 980px){ #masterSvg{ height:58vh; } }
+
+.lens{
+  position:absolute; width:180px; height:180px; border-radius:50%;
+  border:3px solid var(--paper); box-shadow:0 8px 28px rgba(0,0,0,.55), inset 0 0 0 1px var(--bg);
+  pointer-events:none; display:none; background-repeat:no-repeat; background-color:var(--bg-3);
+  z-index:5;
+}
+.lens.on{ display:block; }
+
+.canvas-foot{
+  padding: 4px clamp(14px,3vw,28px) 18px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;
+}
+.pager{ display:flex; gap:8px; }
+.pager button{
+  font-family:var(--sans); border:1px solid var(--line); background:var(--btn-bg); color:var(--btn-fg); padding:9px 16px;
+  border-radius:10px; cursor:pointer; font-size:13px; font-weight:500; display:flex; gap:6px; align-items:center;
+}
+.pager button:hover{ background:var(--accent); }
+.pager button:disabled{ opacity:.3; cursor:not-allowed; }
+.progress{ font-size:12px; color:var(--paper-dim); letter-spacing:.4px; }
+
+/* ---------- info panel ---------- */
+aside.info-panel{
+  border-left:1px solid var(--line);
+  padding: 20px 18px 26px;
+  background: var(--panel-bg);
+  backdrop-filter: blur(8px);
+  overflow-y:auto;
+}
+aside.info-panel h3{ font-family:var(--serif); font-size:18px; margin:2px 0 10px; font-weight:600; color:var(--paper); }
+aside.info-panel p{ font-size:13.4px; line-height:1.62; color:var(--paper-dim); margin:0 0 12px; }
+.anatomy-list{ list-style:none; margin:14px 0 0; padding:0; display:flex; flex-direction:column; gap:6px; }
+.anatomy-item{
+  display:flex; align-items:center; gap:10px; padding:8px 9px; border-radius:9px;
+  border:1px solid transparent; cursor:default; font-size:12.6px; transition:.15s ease; color:var(--paper);
+}
+.anatomy-item.hoverable{ cursor:pointer; }
+.anatomy-item:hover, .anatomy-item.hi{ background:rgba(244,239,224,.08); border-color:var(--line); }
+.swatch{ width:12px; height:12px; border-radius:3px; flex:none; }
+.note{
+  margin-top:16px; padding:12px 13px; border-radius:10px; background:rgba(244,239,224,.05); border:1px solid var(--line);
+  font-size:12px; color:var(--paper-dim); line-height:1.55;
+}
+.module-tag{
+  display:inline-block; font-family:var(--serif); font-size:11px; padding:2px 8px; border-radius:999px;
+  background:var(--leaf-2); color:#0d0f0a; margin:0 4px 4px 0;
+}
+
+/* ---------- footer ---------- */
+footer.site-foot{
+  border-top:1px solid var(--line);
+  background: var(--bg-2);
+  padding: 28px clamp(16px,4vw,42px) 22px;
+  display:grid; grid-template-columns: 1.3fr 1fr; gap: 26px;
+}
+@media (max-width:760px){ footer.site-foot{ grid-template-columns:1fr; } }
+footer.site-foot h4{ font-family:var(--serif); font-size:15px; margin:0 0 8px; font-weight:600; color:var(--paper); }
+footer.site-foot p{ font-size:12.6px; color:var(--paper-dim); line-height:1.65; margin:0 0 10px; max-width:56ch; }
+.foot-meta{ font-size:12.4px; color:var(--paper-dim); line-height:1.9; }
+.foot-meta b{ display:block; color:var(--paper); font-weight:600; margin-top:6px; }
+.foot-authors{ list-style:none; margin:4px 0 0; padding:0; display:flex; flex-direction:column; gap:2px; }
+.foot-authors li::before{ content:"— "; color:var(--bud); }
+.foot-copy{ grid-column:1/-1; margin-top:8px; font-size:11.5px; color:#78776a; border-top:1px dashed var(--line); padding-top:10px; }
+
+/* ---------- install banner ---------- */
+#install-banner{
+  position:fixed; left:50%; bottom:18px; transform:translate(-50%,140%);
+  background: var(--btn-bg); color:var(--btn-fg); padding:12px 14px 12px 18px; border-radius:14px;
+  display:flex; align-items:center; gap:14px; box-shadow: var(--shadow); z-index:50;
+  transition: transform .35s cubic-bezier(.2,.8,.2,1); max-width: 92vw;
+}
+#install-banner.show{ transform:translate(-50%,0); }
+#install-banner span{ font-size:12.8px; }
+#install-banner button{
+  font-family:var(--sans); border:none; background:var(--accent); color:#1c1204; font-weight:600;
+  padding:8px 14px; border-radius:9px; cursor:pointer; font-size:12.5px;
+}
+#install-banner .dismiss{ background:transparent; color:var(--btn-fg); opacity:.6; padding:8px 6px; font-weight:400; }
+
+/* ---------- recoloreo visual del SVG original (sin tocar geometría) ---------- */
+#masterSvg .st1{ stroke: var(--sv-grid); }
+#masterSvg .st2{ stroke: var(--sv-thin); }
+#masterSvg .st0{ stroke: var(--sv-thick); }
+#masterSvg .st3{ fill: var(--sv-fill); }
+
+/* ---------- estados de partes del SVG ---------- */
+[data-part]{ opacity:0; transition: opacity .5s ease; transform-box: fill-box; transform-origin:center; }
+[data-part].is-active{ opacity:1; }
+[data-part].is-ghost{ opacity: var(--ghost-op); }
+#ghostLetter{ opacity:0; transition: opacity .5s ease; pointer-events:none; fill:var(--paper); }
+#ghostLetter.on{ opacity:.18; }
+
+.hotspot{ cursor:pointer; }
+.hotspot circle.ring{ fill:rgba(240,161,94,.12); stroke:var(--accent); stroke-width:1.4; transition: stroke-width .2s ease, fill .2s ease; }
+.hotspot:hover circle.ring, .hotspot.hi circle.ring{ stroke-width:2.6; fill:rgba(240,161,94,.3); }
+.hotspot circle.core{ fill:var(--accent); }
+.hotspot text{ font-family:var(--sans); font-size:11px; fill:var(--paper); paint-order:stroke; stroke:var(--bg-3); stroke-width:3px; }
+#hotspots-layer{ opacity:0; transition:opacity .4s ease; }
+#hotspots-layer.on{ opacity:1; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header class="top">
+    <div class="brand">
+      <div class="brand-mark" id="brandMark"></div>
+      <div>
+        <h1>Sistema Tipográfico Modular Botánico</h1>
+        <p>Construcción geométrica interactiva · Letra C</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="chip-btn" id="toggleGhost" title="Mostrar letra fantasma de referencia">
+        <span class="chip-dot"></span> Letra fantasma
+      </button>
+      <button class="chip-btn" id="toggleMagnifier" title="Activar lupa de inspección">
+        <span class="chip-dot"></span> Lupa
+      </button>
+    </div>
+  </header>
+
+  <div class="layout">
+
+    <nav class="stage-panel" id="stagePanel" aria-label="Etapas de construcción">
+      <h2>Etapas</h2>
+      <div id="stageButtons"></div>
+    </nav>
+
+    <main class="canvas-area">
+      <div class="canvas-top">
+        <div>
+          <div class="stage-tag" id="stageTag">Etapa 01</div>
+          <h2 class="stage-title" id="stageTitle">Retícula base</h2>
+        </div>
+      </div>
+
+      <div class="svg-wrap" id="svgWrap">
+        <!-- ============ SVG ORIGINAL — geometría, capas e identificadores intactos ============ -->
+        <svg id="masterSvg" xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 595.28 841.89">
+          <defs>
+            <style>
+              .st0 { stroke-miterlimit: 10; }
+              .st0, .st1, .st2 { fill: none; }
+              .st0, .st2 { stroke: #231f20; }
+              .st3 { fill: #231f20; }
+              .st1 { stroke: #f58c8e; stroke-width: .5px; }
+              .st1, .st2 { stroke-miterlimit: 22.93; }
+              .st2 { stroke-width: .25px; }
+            </style>
+          </defs>
+
+          <g id="Layer_6">
+            <g>
+              <line data-part="grid1" data-anim="stroke" class="st1" x1="-125.5" y1="274.5" x2="1026.5" y2="274.5"/>
+              <line data-part="grid2" data-anim="stroke" class="st1" x1="-125.5" y1="373.5" x2="1026.5" y2="373.5"/>
+              <line data-part="grid3" data-anim="stroke" class="st1" x1="-125.5" y1="454.5" x2="1026.5" y2="454.5"/>
+              <line data-part="grid4" data-anim="stroke" class="st1" x1="-125.5" y1="553.5" x2="1026.5" y2="553.5"/>
+            </g>
+          </g>
+
+          <g id="Layer_5">
+            <g>
+              <rect data-part="boxMain" data-anim="stroke" class="st2" x="243.5" y="274.5" width="99" height="279"/>
+              <rect data-part="boxAux"  data-anim="stroke" class="st2" x="351.5" y="274.5" width="27" height="180"/>
+            </g>
+          </g>
+
+          <g id="Layer_4">
+            <g>
+              <circle data-part="extMain1" data-anim="stroke" class="st2" cx="293"   cy="324"   r="49.5"/>
+              <circle data-part="extMain2" data-anim="stroke" class="st2" cx="293"   cy="405"   r="49.5"/>
+              <circle data-part="intMain1" data-anim="stroke" class="st2" cx="297.5" cy="319.5" r="45"/>
+              <circle data-part="intMain2" data-anim="stroke" class="st2" cx="297.5" cy="409.5" r="45"/>
+              <circle data-part="extMain3" data-anim="stroke" class="st2" cx="293"   cy="504"   r="49.5"/>
+              <circle data-part="auxMid1"  data-anim="stroke" class="st2" cx="297.5" cy="342"   r="31.5"/>
+              <circle data-part="auxMid2"  data-anim="stroke" class="st2" cx="297.5" cy="378"   r="31.5"/>
+              <circle data-part="auxTerm1" data-anim="stroke" class="st2" cx="324.5" cy="292.5" r="18"/>
+              <circle data-part="auxTerm2" data-anim="stroke" class="st2" cx="324.5" cy="436.5" r="18"/>
+            </g>
+          </g>
+
+          <g id="Layer_3">
+            <g>
+              <rect   data-part="axisRect"    data-anim="stroke" class="st0" x="243.5" y="274.69" width="13.5" height="179.48" rx="5.37" ry="5.37"/>
+              <circle data-part="baseCircle1" data-anim="stroke" class="st0" cx="293" cy="324" r="49.5"/>
+              <circle data-part="baseCircle2" data-anim="stroke" class="st0" cx="293" cy="405" r="49.5"/>
+              <circle data-part="baseCircle3" data-anim="stroke" class="st0" cx="293" cy="261" r="49.5"/>
+              <circle data-part="baseCircle4" data-anim="stroke" class="st0" cx="293" cy="324" r="36"/>
+              <circle data-part="baseCircle5" data-anim="stroke" class="st0" cx="293" cy="405" r="36"/>
+              <line   data-part="axisLine"    data-anim="stroke" class="st0" x1="315.5" y1="409.5" x2="351.5" y2="409.5"/>
+            </g>
+          </g>
+
+          <g id="Layer_2">
+            <g>
+              <g>
+                <path data-part="letterFill"   data-anim="fill"   id="mainFill"   class="st3" d="M338.2,409.5c2.24,0,3.92,2.03,3.52,4.24-4.12,23.17-24.36,40.76-48.72,40.76-14.19,0-26.98-5.97-36-15.53-8.37-8.86-13.5-20.82-13.5-33.97v-81c0-11.97,4.25-22.94,11.32-31.5.7-.85,1.43-1.67,2.18-2.47,9.02-9.56,21.81-15.53,36-15.53,15.37,0,29.1,7,38.18,18-2.99,3.62-6.48,6.81-10.37,9.45-7.92,5.4-17.5,8.55-27.81,8.55s-19.89-3.15-27.81-8.55c-5.11,6.13-8.19,13.99-8.19,22.55v81c0,19.61,16.12,35.5,36,35.5,17.48,0,32.06-12.28,35.31-28.58.34-1.68,1.77-2.92,3.49-2.92h6.4Z"/>
+                <path data-part="letterStroke" data-anim="stroke" id="mainStroke" class="st0" d="M338.2,409.5c2.24,0,3.92,2.03,3.52,4.24-4.12,23.17-24.36,40.76-48.72,40.76-14.19,0-26.98-5.97-36-15.53-8.37-8.86-13.5-20.82-13.5-33.97v-81c0-11.97,4.25-22.94,11.32-31.5.7-.85,1.43-1.67,2.18-2.47,9.02-9.56,21.81-15.53,36-15.53,15.37,0,29.1,7,38.18,18-2.99,3.62-6.48,6.81-10.37,9.45-7.92,5.4-17.5,8.55-27.81,8.55s-19.89-3.15-27.81-8.55c-5.11,6.13-8.19,13.99-8.19,22.55v81c0,19.61,16.12,35.5,36,35.5,17.48,0,32.06-12.28,35.31-28.58.34-1.68,1.77-2.92,3.49-2.92h6.4Z"/>
+              </g>
+              <g>
+                <path data-part="terminalSupFill"   data-anim="fill"   class="st3" d="M245.75,320.63c0,.35-.03.71-.05,1.07-.36.02-.72.05-1.07.05-5.6,0-10.13-4.54-10.13-10.12,0-.37.02-.73.04-1.09.36-.03.73-.04,1.09-.04,5.58,0,10.12,4.52,10.12,10.13Z"/>
+                <path data-part="terminalSupStroke" data-anim="stroke" class="st2" d="M245.75,320.63c0,.35-.03.71-.05,1.07-.36.02-.72.05-1.07.05-5.6,0-10.13-4.54-10.13-10.12,0-.37.02-.73.04-1.09.36-.03.73-.04,1.09-.04,5.58,0,10.12,4.52,10.12,10.13Z"/>
+              </g>
+              <g>
+                <path data-part="terminalInfFill"   data-anim="fill"   class="st3" d="M259.25,428.63c0,.36.02.72.05,1.07.35.03.71.05,1.07.05,5.6,0,10.13-4.53,10.13-10.12,0-.36-.02-.72-.05-1.08-.36-.03-.72-.05-1.08-.05-5.59,0-10.12,4.53-10.12,10.13Z"/>
+                <path data-part="terminalInfStroke" data-anim="stroke" class="st2" d="M259.25,428.63c0,.36.02.72.05,1.07.35.03.71.05,1.07.05,5.6,0,10.13-4.53,10.13-10.12,0-.36-.02-.72-.05-1.08-.36-.03-.72-.05-1.08-.05-5.59,0-10.12,4.53-10.12,10.13Z"/>
+              </g>
+            </g>
+          </g>
+
+          <use id="ghostLetter" href="#mainFill" x="0" y="0"></use>
+
+          <g id="hotspots-layer"></g>
+        </svg>
+      </div>
+
+      <div class="lens" id="lens"></div>
+
+      <div class="canvas-foot">
+        <div class="pager">
+          <button id="prevStage">← Anterior</button>
+          <button id="nextStage">Siguiente →</button>
+        </div>
+        <div class="progress" id="progressLabel">Etapa 1 de 11</div>
+      </div>
+    </main>
+
+    <aside class="info-panel">
+      <div class="module-tag">Módulo botánico</div>
+      <div class="module-tag" id="stageEyebrow">01 / 11</div>
+      <h3 id="infoTitle">Retícula base</h3>
+      <div id="infoBody"></div>
+      <ul class="anatomy-list" id="anatomyList"></ul>
+      <div class="note" id="sideNote">
+        Selecciona una etapa en el panel izquierdo, usa los botones de navegación o las flechas del teclado para recorrer el proceso constructivo completo.
+      </div>
+    </aside>
+  </div>
+
+  <footer class="site-foot">
+    <div>
+      <h4>Sistema Tipográfico Modular Botánico</h4>
+      <p>Proyecto académico de construcción tipográfica interactiva basado en un sistema modular geométrico de inspiración botánica. Esta aplicación documenta el proceso de construcción, la lógica geométrica y el desarrollo visual de la familia tipográfica.</p>
+    </div>
+    <div class="foot-meta">
+      <div><b>Autores</b></div>
+      <ul class="foot-authors">
+        <li>Dylan Elguera</li>
+        <li>Angela Flores</li>
+        <li>Tania Santamaría</li>
+      </ul>
+      <b>Curso</b> Tipografía · 2026-I
+      <b>Docente</b> Mg. Mario Rafael Quiroz Martínez
+    </div>
+    <div class="foot-copy">© 2026 · Sistema Tipográfico Modular Botánico</div>
+  </footer>
+</div>
+
+<div id="install-banner">
+  <span>Instala esta herramienta como aplicación para usarla sin conexión.</span>
+  <button id="installBtn">Instalar</button>
+  <button class="dismiss" id="dismissInstall">✕</button>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* =====================================================================
+     0. Utilidad de dibujo por trazo (stroke-dashoffset) sobre geometría
+        EXISTENTE — nunca se crean nuevos nodos ni se altera el atributo d.
+  ===================================================================== */
+  function drawStroke(el, duration, delay){
+    try{
+      var len = el.getTotalLength();
+      el.style.transition = "none";
+      el.style.strokeDasharray = len;
+      el.style.strokeDashoffset = len;
+      el.style.opacity = 1;
+      // forzar reflow
+      el.getBoundingClientRect();
+      requestAnimationFrame(function(){
+        el.style.transition = "stroke-dashoffset "+duration+"ms cubic-bezier(.2,.7,.2,1) "+delay+"ms, opacity .4s ease";
+        el.style.strokeDashoffset = 0;
+      });
+    }catch(e){
+      // fallback: navegador sin soporte -> solo opacidad
+      el.style.transition = "opacity .5s ease "+delay+"ms";
+      el.style.opacity = 1;
+    }
+  }
+  function resetStroke(el){
+    el.style.transition = "opacity .5s ease";
+    el.style.strokeDasharray = "";
+    el.style.strokeDashoffset = "";
+  }
+  function fadeIn(el, delay){
+    el.style.transition = "opacity .55s ease "+delay+"ms";
+    el.style.opacity = 1;
+  }
+
+  /* =====================================================================
+     1. ETAPAS — mapeadas 1:1 sobre subelementos reales de cada Layer_*
+     Orden obligatorio: Layer_6 → Layer_5 → Layer_4 → Layer_3 → Layer_2
+  ===================================================================== */
+  var ALL_PARTS = [
+    "grid1","grid2","grid3","grid4",
+    "boxMain","boxAux",
+    "extMain1","extMain2","extMain3","intMain1","intMain2","auxMid1","auxMid2","auxTerm1","auxTerm2",
+    "axisRect","axisLine","baseCircle1","baseCircle2","baseCircle3","baseCircle4","baseCircle5",
+    "letterFill","letterStroke","terminalSupFill","terminalSupStroke","terminalInfFill","terminalInfStroke"
+  ];
+
+  var STAGES = [
+    {
+      id:"reticula", title:"Retícula base", tag:"Etapa 01 · Layer_6",
+      active:["grid1","grid2","grid3","grid4"], ghost:[],
+      body:[
+        "Las cuatro líneas horizontales de <b>Layer_6</b> establecen los niveles verticales de la construcción: límite superior, transición superior, transición inferior y línea de base.",
+        "Esta retícula es la referencia compartida por toda la familia tipográfica: cada letra —recta o curva— se apoya sobre los mismos niveles horizontales."
+      ],
+      anatomy:["Retícula horizontal"]
+    },
+    {
+      id:"caja", title:"Caja tipográfica", tag:"Etapa 02 · Layer_5",
+      active:["boxMain"], ghost:["grid1","grid2","grid3","grid4"],
+      body:[
+        "El rectángulo principal de <b>Layer_5</b> (99 × 279 unidades) define la altura total, el ancho estructural y el espacio general donde se construye la letra.",
+        "Esta caja se repite, con variaciones de ancho, en cada carácter del sistema modular botánico."
+      ],
+      anatomy:["Caja tipográfica principal"]
+    },
+    {
+      id:"caja-aux", title:"Caja auxiliar de apertura", tag:"Etapa 03 · Layer_5",
+      active:["boxAux"], ghost:["grid1","grid2","grid3","grid4","boxMain"],
+      body:[
+        "El segundo rectángulo de <b>Layer_5</b> (27 × 180 unidades) delimita la apertura lateral derecha y la extensión máxima que pueden alcanzar los terminales botánicos.",
+        "Sin esta caja auxiliar, la apertura de la C perdería su límite de control geométrico."
+      ],
+      anatomy:["Caja auxiliar de apertura"]
+    },
+    {
+      id:"curva-exterior", title:"Curva exterior", tag:"Etapa 04 · Layer_4",
+      active:["extMain1","extMain2","extMain3"],
+      ghost:["grid1","grid2","grid3","grid4","boxMain","boxAux"],
+      body:[
+        "Los círculos de mayor radio (49.5 unidades) de <b>Layer_4</b> construyen el contorno general y la continuidad del arco exterior de la C.",
+        "Tres circunferencias —superior, inferior y una de apoyo adicional— trazan la silueta exterior completa antes de resolver el grosor del trazo."
+      ],
+      anatomy:["Curva exterior"]
+    },
+    {
+      id:"curva-interior", title:"Curva interior y contraforma", tag:"Etapa 05 · Layer_4",
+      active:["intMain1","intMain2"],
+      ghost:["grid1","grid2","grid3","grid4","boxMain","boxAux","extMain1","extMain2","extMain3"],
+      body:[
+        "Los círculos interiores (radio 45) de <b>Layer_4</b> definen la contraforma: el espacio negativo que separa el borde exterior del interior de la curva.",
+        "La relación entre el radio exterior (49.5) y el interior (45) es lo que determina el grosor del trazo a lo largo de todo el arco."
+      ],
+      anatomy:["Curva interior o contraforma"]
+    },
+    {
+      id:"arcos-compensaciones", title:"Arcos y compensaciones ópticas", tag:"Etapa 06 · Layer_4",
+      active:["auxMid1","auxMid2","auxTerm1","auxTerm2"],
+      ghost:["boxMain","boxAux","extMain1","extMain2","extMain3","intMain1","intMain2"],
+      body:[
+        "Los círculos pequeños y auxiliares de <b>Layer_4</b> (radios 31.5 y 18) corrigen visualmente los encuentros entre curvas, la apertura lateral y la distribución del peso en los extremos.",
+        "Estas compensaciones evitan que el trazo se perciba más grueso o más delgado en las zonas donde la curva cambia de dirección."
+      ],
+      anatomy:["Compensación óptica"]
+    },
+    {
+      id:"ejes-union", title:"Ejes y unión modular", tag:"Etapa 07 · Layer_3",
+      active:["axisRect","axisLine","baseCircle1","baseCircle2","baseCircle3","baseCircle4","baseCircle5"],
+      ghost:["boxMain","boxAux","extMain1","extMain2","extMain3","intMain1","intMain2","auxMid1","auxMid2","auxTerm1","auxTerm2"],
+      body:[
+        "El rectángulo redondeado y la línea horizontal de <b>Layer_3</b> aparecen primero: son los ejes de apoyo —vertical y horizontal— sobre los que se enlazan los módulos.",
+        "A continuación se revelan las cinco circunferencias estructurales de esta capa, evidenciando cómo los módulos circulares se articulan entre sí para formar una estructura continua: la unión modular."
+      ],
+      anatomy:["Eje vertical de apoyo","Unión modular"]
+    },
+    {
+      id:"forma-base", title:"Forma base", tag:"Etapa 08 · Layer_3 completa",
+      active:["axisRect","axisLine","baseCircle1","baseCircle2","baseCircle3","baseCircle4","baseCircle5"],
+      ghost:["grid1","grid2","grid3","grid4","boxMain","boxAux","extMain1","extMain2","extMain3","intMain1","intMain2","auxMid1","auxMid2","auxTerm1","auxTerm2"],
+      body:[
+        "Con <b>Layer_3</b> completa a la vista y las capas anteriores atenuadas al 15%, se aprecia la síntesis geométrica de la letra: todos los módulos circulares superpuestos que ya perfilan la silueta de la C.",
+        "Esta es la última etapa puramente constructiva antes de mostrar la letra terminada."
+      ],
+      anatomy:["Eje vertical de apoyo","Unión modular"]
+    },
+    {
+      id:"terminada", title:"Letra terminada", tag:"Etapa 09 · Layer_2",
+      active:["letterFill","letterStroke"],
+      ghost:["grid1","grid2","grid3","grid4","boxMain","boxAux","extMain1","extMain2","extMain3","intMain1","intMain2","auxMid1","auxMid2","auxTerm1","auxTerm2","axisRect","axisLine","baseCircle1","baseCircle2","baseCircle3","baseCircle4","baseCircle5"],
+      body:[
+        "El path principal de <b>Layer_2</b> aparece con una transición de opacidad y una escala sutil de 0.97 a 1.00, mientras las capas constructivas se atenúan al 15% para no competir con la forma final.",
+        "Los terminales botánicos permanecen ocultos por unos instantes, de modo que la curva principal se comprenda con claridad antes de revelar sus extremos."
+      ],
+      anatomy:["Curva exterior","Curva interior o contraforma"]
+    },
+    {
+      id:"hotspots", title:"Presentación con hotspots", tag:"Etapa 10 · Layer_2 + anatomía",
+      active:["letterFill","letterStroke","terminalSupFill","terminalSupStroke","terminalInfFill","terminalInfStroke"],
+      ghost:[], hotspots:true, scaleReveal:false,
+      body:[
+        "El path principal ya está visible; ahora se revelan de forma escalonada el <b>terminal superior</b> y el <b>terminal inferior</b> botánicos de Layer_2.",
+        "Explora los puntos interactivos: cada hotspot está calculado sobre la geometría real del trazo y explica la función de esa parte dentro del sistema modular."
+      ],
+      anatomy:["Arco superior","Arco inferior","Curva exterior","Curva interior o contraforma","Apertura lateral","Unión modular","Terminal superior botánico","Terminal inferior botánico","Eje vertical de apoyo","Compensación óptica","Caja tipográfica"]
+    },
+    {
+      id:"aislada", title:"Letra aislada", tag:"Etapa 11 · Layer_2 únicamente",
+      active:["letterFill","letterStroke","terminalSupFill","terminalSupStroke","terminalInfFill","terminalInfStroke"],
+      ghost:[], hotspots:true,
+      body:[
+        "Layer_6, Layer_5, Layer_4 y Layer_3 se ocultan por completo. Solo permanece <b>Layer_2</b>: la C terminada junto con sus dos terminales botánicos, centrada, limpia y sin perder ninguna proporción del SVG original.",
+        "La C se reconoce por una curva continua que no llega a cerrarse: su apertura lateral conserva el espacio necesario para la legibilidad, mientras los terminales equilibran el peso visual de los extremos."
+      ],
+      anatomy:["Terminal superior botánico","Terminal inferior botánico","Apertura lateral"]
+    }
+  ];
+
+  var ANATOMY_META = {
+    "Retícula horizontal": {color:"var(--sv-grid)", key:null},
+    "Caja tipográfica principal": {color:"var(--paper-dim)", key:"cajaTipografica"},
+    "Caja auxiliar de apertura": {color:"var(--paper-dim)", key:"aperturaLateral"},
+    "Curva exterior": {color:"var(--leaf-1)", key:"curvaExterior"},
+    "Curva interior o contraforma": {color:"var(--leaf-2)", key:"curvaInterior"},
+    "Compensación óptica": {color:"var(--bud-2)", key:"compensacionOptica"},
+    "Eje vertical de apoyo": {color:"var(--leaf-3)", key:"ejeVertical"},
+    "Unión modular": {color:"var(--leaf-3)", key:"unionModular"},
+    "Arco superior": {color:"var(--leaf-1)", key:"arcoSuperior"},
+    "Arco inferior": {color:"var(--leaf-1)", key:"arcoInferior"},
+    "Apertura lateral": {color:"var(--bud)", key:"aperturaLateral"},
+    "Terminal superior botánico": {color:"var(--accent)", key:"terminalSuperior"},
+    "Terminal inferior botánico": {color:"var(--accent)", key:"terminalInferior"},
+    "Caja tipográfica": {color:"var(--paper-dim)", key:"cajaTipografica"}
+  };
+
+  var svg = document.getElementById("masterSvg");
+  var stageIndex = 0;
+
+  /* =====================================================================
+     2. Panel de navegación
+  ===================================================================== */
+  var stageButtonsEl = document.getElementById("stageButtons");
+  STAGES.forEach(function(s, i){
+    var b = document.createElement("button");
+    b.className = "stage-btn";
+    b.innerHTML = '<span class="stage-num">'+(i+1)+'</span><span class="stage-label"><b>'+s.title+'</b>'+s.tag+'</span>';
+    b.addEventListener("click", function(){ goToStage(i); });
+    stageButtonsEl.appendChild(b);
+  });
+
+  /* =====================================================================
+     3. Aplicar etapa — solo opacity / stroke-dashoffset / transform temporal
+  ===================================================================== */
+  function applyStage(i){
+    var stage = STAGES[i];
+    var activeIdx = {}; stage.active.forEach(function(p,idx){ activeIdx[p]=idx; });
+    var ghostSet = {}; stage.ghost.forEach(function(p){ ghostSet[p]=true; });
+
+    ALL_PARTS.forEach(function(part){
+      var els = svg.querySelectorAll('[data-part="'+part+'"]');
+      els.forEach(function(el){
+        el.classList.remove("is-active","is-ghost");
+        el.style.transform = "";
+        if(part in activeIdx){
+          el.classList.add("is-active");
+          var delay = activeIdx[part]*140;
+          if(el.getAttribute("data-anim") === "stroke"){
+            drawStroke(el, 900, delay);
+          } else {
+            fadeIn(el, delay);
+          }
+        } else if(ghostSet[part]){
+          el.classList.add("is-ghost");
+          resetStroke(el);
+          el.style.opacity = "";
+        } else {
+          resetStroke(el);
+          el.style.opacity = "";
+        }
+      });
+    });
+
+    // Escala 0.97 -> 1.00 exclusiva de la etapa "letra terminada"
+    if(stage.id === "terminada"){
+      ["letterFill","letterStroke"].forEach(function(part){
+        var el = svg.querySelector('[data-part="'+part+'"]');
+        if(!el) return;
+        el.style.transition = "none";
+        el.style.transform = "scale(.97)";
+        el.getBoundingClientRect();
+        requestAnimationFrame(function(){
+          el.style.transition = "transform .7s cubic-bezier(.2,.7,.2,1), opacity .55s ease";
+          el.style.transform = "scale(1)";
+        });
+      });
+    }
+
+    // Hotspots solo en etapas 10 y 11
+    var hotLayer = document.getElementById("hotspots-layer");
+    hotLayer.classList.toggle("on", !!stage.hotspots);
+    if(stage.hotspots){ buildHotspots(); }
+
+    // UI de texto
+    document.getElementById("stageTag").textContent = stage.tag;
+    document.getElementById("stageTitle").textContent = stage.title;
+    document.getElementById("stageEyebrow").textContent = (i+1<10?"0":"")+(i+1)+" / "+STAGES.length;
+    document.getElementById("infoTitle").textContent = stage.title;
+    document.getElementById("infoBody").innerHTML = stage.body.map(function(p){ return "<p>"+p+"</p>"; }).join("");
+    document.getElementById("progressLabel").textContent = "Etapa "+(i+1)+" de "+STAGES.length;
+
+    var anatomyList = document.getElementById("anatomyList");
+    anatomyList.innerHTML = "";
+    stage.anatomy.forEach(function(name){
+      var meta = ANATOMY_META[name] || {color:"#999"};
+      var li = document.createElement("li");
+      li.className = "anatomy-item" + (meta.key ? " hoverable" : "");
+      li.innerHTML = '<span class="swatch" style="background:'+meta.color+'"></span>'+name;
+      if(meta.key){
+        li.addEventListener("mouseenter", function(){ highlightHotspot(meta.key, true); });
+        li.addEventListener("mouseleave", function(){ highlightHotspot(meta.key, false); });
+      }
+      anatomyList.appendChild(li);
+    });
+
+    document.querySelectorAll(".stage-btn").forEach(function(b, idx){
+      b.classList.toggle("active", idx === i);
+    });
+    document.getElementById("prevStage").disabled = (i === 0);
+    document.getElementById("nextStage").disabled = (i === STAGES.length-1);
+
+    stageIndex = i;
+    cachedBg = null;
+  }
+
+  function goToStage(i){
+    if(i<0 || i>=STAGES.length) return;
+    applyStage(i);
+    document.querySelectorAll(".stage-btn")[i].scrollIntoView({block:"nearest"});
+  }
+
+  document.getElementById("prevStage").addEventListener("click", function(){ goToStage(stageIndex-1); });
+  document.getElementById("nextStage").addEventListener("click", function(){ goToStage(stageIndex+1); });
+
+  /* =====================================================================
+     4. HOTSPOTS — posiciones calculadas con getBBox() sobre geometría real
+  ===================================================================== */
+  var hotspotsBuilt = false;
+  function bboxOf(part){
+    var el = svg.querySelector('[data-part="'+part+'"]');
+    if(!el) return null;
+    var b = el.getBBox();
+    return { x:b.x, y:b.y, w:b.width, h:b.height, cx:b.x+b.width/2, cy:b.y+b.height/2 };
+  }
+
+  function buildHotspots(){
+    if(hotspotsBuilt) return;
+    hotspotsBuilt = true;
+    var layer = document.getElementById("hotspots-layer");
+
+    var arcSup = bboxOf("baseCircle1");     // Layer_3, cy324 r49.5
+    var arcInf = bboxOf("baseCircle2");     // Layer_3, cy405 r49.5
+    var curvExt = bboxOf("extMain2");       // Layer_4, cy405 r49.5
+    var curvInt = bboxOf("intMain2");       // Layer_4, cy409.5 r45
+    var termSup = bboxOf("terminalSupFill");
+    var termInf = bboxOf("terminalInfFill");
+    var axis = bboxOf("axisRect");
+    var modA = bboxOf("baseCircle4");       // Layer_3, cy324 r36
+    var modB = bboxOf("baseCircle5");       // Layer_3, cy405 r36
+    var optA = bboxOf("extMain1");
+    var optB = bboxOf("intMain1");
+    var box  = bboxOf("boxMain");
+
+    var pts = [];
+    if(arcSup) pts.push({key:"arcoSuperior", label:"Arco superior", x:arcSup.cx, y:arcSup.y - 4});
+    if(arcInf) pts.push({key:"arcoInferior", label:"Arco inferior", x:arcInf.cx, y:arcInf.y+arcInf.h + 4});
+    if(curvExt) pts.push({key:"curvaExterior", label:"Curva exterior", x:curvExt.x - 4, y:curvExt.cy});
+    if(curvInt) pts.push({key:"curvaInterior", label:"Curva interior / contraforma", x:curvInt.x + curvInt.w + 6, y:curvInt.cy - 14});
+    if(termSup && termInf) pts.push({key:"aperturaLateral", label:"Apertura lateral", x:(termSup.cx+termInf.cx)/2 + 28, y:(termSup.cy+termInf.cy)/2});
+    if(modA && modB) pts.push({key:"unionModular", label:"Unión modular", x:(modA.cx+modB.cx)/2, y:(modA.cy+modB.cy)/2});
+    if(termSup) pts.push({key:"terminalSuperior", label:"Terminal superior botánico", x:termSup.cx, y:termSup.cy});
+    if(termInf) pts.push({key:"terminalInferior", label:"Terminal inferior botánico", x:termInf.cx, y:termInf.cy});
+    if(axis) pts.push({key:"ejeVertical", label:"Eje vertical de apoyo", x:axis.cx, y:axis.cy});
+    if(optA && optB) pts.push({key:"compensacionOptica", label:"Compensación óptica", x:(optA.cx+optB.cx)/2 - 42, y:(optA.cy+optB.cy)/2 - 26});
+    if(box) pts.push({key:"cajaTipografica", label:"Caja tipográfica", x:box.x+box.w-4, y:box.y+10});
+
+    pts.forEach(function(p){
+      var g = document.createElementNS("http://www.w3.org/2000/svg","g");
+      g.setAttribute("class","hotspot");
+      g.setAttribute("data-key", p.key);
+      g.setAttribute("tabindex","0");
+      g.innerHTML =
+        '<circle class="ring" cx="'+p.x+'" cy="'+p.y+'" r="10"></circle>' +
+        '<circle class="core" cx="'+p.x+'" cy="'+p.y+'" r="2.6"></circle>';
+      var t = document.createElementNS("http://www.w3.org/2000/svg","text");
+      t.setAttribute("x", p.x + 13);
+      t.setAttribute("y", p.y + 4);
+      t.textContent = p.label;
+      t.style.opacity = 0;
+      t.style.transition = "opacity .15s ease";
+      g.appendChild(t);
+
+      g.addEventListener("mouseenter", function(){ t.style.opacity = 1; g.classList.add("hi"); });
+      g.addEventListener("mouseleave", function(){ t.style.opacity = 0; g.classList.remove("hi"); });
+      layer.appendChild(g);
+    });
+  }
+
+  function highlightHotspot(key, on){
+    var el = document.querySelector('.hotspot[data-key="'+key+'"]');
+    if(!el) return;
+    el.classList.toggle("hi", on);
+    var t = el.querySelector("text");
+    if(t) t.style.opacity = on ? 1 : 0;
+  }
+
+  /* =====================================================================
+     5. LETRA FANTASMA — usa el path real de Layer_2 (sin reconstrucción)
+  ===================================================================== */
+  var ghostBtn = document.getElementById("toggleGhost");
+  var ghostEl = document.getElementById("ghostLetter");
+  ghostBtn.addEventListener("click", function(){
+    var on = ghostEl.classList.toggle("on");
+    ghostBtn.classList.toggle("is-on", on);
+  });
+
+  /* =====================================================================
+     6. LUPA
+  ===================================================================== */
+  var magBtn = document.getElementById("toggleMagnifier");
+  var lens = document.getElementById("lens");
+  var svgWrap = document.getElementById("svgWrap");
+  var magnifierOn = false;
+  var cachedBg = null;
+  var ZOOM = 2.6;
+
+  function getSvgDataUrl(){
+    if(cachedBg) return cachedBg;
+    var serializer = new XMLSerializer();
+    var clone = svg.cloneNode(true);
+    clone.removeAttribute("style");
+    var str = serializer.serializeToString(clone);
+    cachedBg = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(str)));
+    return cachedBg;
+  }
+
+  magBtn.addEventListener("click", function(){
+    magnifierOn = !magnifierOn;
+    magBtn.classList.toggle("is-on", magnifierOn);
+    svgWrap.classList.toggle("magnifier-on", magnifierOn);
+    lens.classList.toggle("on", magnifierOn);
+    if(magnifierOn){ lens.style.backgroundImage = 'url("'+getSvgDataUrl()+'")'; }
+  });
+
+  svgWrap.addEventListener("mousemove", function(e){
+    if(!magnifierOn) return;
+    var wrapRect = svgWrap.getBoundingClientRect();
+    var svgRect = svg.getBoundingClientRect();
+    var x = e.clientX - svgRect.left;
+    var y = e.clientY - svgRect.top;
+    var lensSize = lens.offsetWidth;
+
+    lens.style.left = (e.clientX - wrapRect.left - lensSize/2) + "px";
+    lens.style.top = (e.clientY - wrapRect.top - lensSize/2) + "px";
+    lens.style.backgroundSize = (svgRect.width*ZOOM) + "px " + (svgRect.height*ZOOM) + "px";
+    lens.style.backgroundPosition = (-(x*ZOOM - lensSize/2)) + "px " + (-(y*ZOOM - lensSize/2)) + "px";
+  });
+
+  /* =====================================================================
+     7. Ícono de marca — mismo path, sin geometría nueva
+  ===================================================================== */
+  var LETTER_PATH = "M338.2,409.5c2.24,0,3.92,2.03,3.52,4.24-4.12,23.17-24.36,40.76-48.72,40.76-14.19,0-26.98-5.97-36-15.53-8.37-8.86-13.5-20.82-13.5-33.97v-81c0-11.97,4.25-22.94,11.32-31.5.7-.85,1.43-1.67,2.18-2.47,9.02-9.56,21.81-15.53,36-15.53,15.37,0,29.1,7,38.18,18-2.99,3.62-6.48,6.81-10.37,9.45-7.92,5.4-17.5,8.55-27.81,8.55s-19.89-3.15-27.81-8.55c-5.11,6.13-8.19,13.99-8.19,22.55v81c0,19.61,16.12,35.5,36,35.5,17.48,0,32.06-12.28,35.31-28.58.34-1.68,1.77-2.92,3.49-2.92h6.4Z";
+
+  function buildIconSvg(bg, fg, size){
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="200 240 180 220" width="'+size+'" height="'+size+'">' +
+      '<rect x="200" y="240" width="180" height="220" fill="'+bg+'" rx="26"/>' +
+      '<path d="'+LETTER_PATH+'" fill="'+fg+'"/>' +
+      '</svg>';
+  }
+  document.getElementById("brandMark").innerHTML = buildIconSvg("#0d0f0a", "#f4efe0", 44);
+
+  function svgToDataUri(svgStr){
+    return "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svgStr)));
+  }
+
+  /* =====================================================================
+     8. PWA — Manifest vía Blob URL + Service Worker + banner de instalación
+  ===================================================================== */
+  try{
+    var icon192 = svgToDataUri(buildIconSvg("#0d0f0a", "#f4efe0", 192));
+    var icon512 = svgToDataUri(buildIconSvg("#0d0f0a", "#f4efe0", 512));
+    var manifest = {
+      name: "Sistema Tipográfico Modular Botánico — Letra C",
+      short_name: "Letra C",
+      description: "Construcción geométrica interactiva de la letra C.",
+      start_url: ".",
+      display: "standalone",
+      background_color: "#0d0f0a",
+      theme_color: "#0d0f0a",
+      icons: [
+        { src: icon192, sizes: "192x192", type: "image/svg+xml" },
+        { src: icon512, sizes: "512x512", type: "image/svg+xml" }
+      ]
+    };
+    var manifestBlob = new Blob([JSON.stringify(manifest)], {type:"application/json"});
+    var manifestUrl = URL.createObjectURL(manifestBlob);
+    var link = document.createElement("link");
+    link.rel = "manifest";
+    link.href = manifestUrl;
+    document.head.appendChild(link);
+
+    var appleIcon = document.createElement("link");
+    appleIcon.rel = "apple-touch-icon";
+    appleIcon.href = icon192;
+    document.head.appendChild(appleIcon);
+  }catch(e){ console.warn("Manifest PWA no disponible:", e); }
+
+  if("serviceWorker" in navigator){
+    var swSource = [
+      "const CACHE = 'letra-c-cache-v1';",
+      "self.addEventListener('install', e => { self.skipWaiting(); });",
+      "self.addEventListener('activate', e => { self.clients.claim(); });",
+      "self.addEventListener('fetch', e => {",
+      "  e.respondWith(",
+      "    caches.open(CACHE).then(cache =>",
+      "      cache.match(e.request).then(res => res || fetch(e.request).then(networkRes => {",
+      "        if(e.request.method === 'GET'){ cache.put(e.request, networkRes.clone()); }",
+      "        return networkRes;",
+      "      }).catch(() => res))",
+      "    )",
+      "  );",
+      "});"
+    ].join("\n");
+    try{
+      var swBlob = new Blob([swSource], {type:"application/javascript"});
+      var swUrl = URL.createObjectURL(swBlob);
+      navigator.serviceWorker.register(swUrl).catch(function(err){
+        console.info("Service Worker (blob) no pudo registrarse en este navegador:", err.message);
+      });
+    }catch(e){ console.info("Service Worker no disponible:", e); }
+  }
+
+  var deferredPrompt = null;
+  var banner = document.getElementById("install-banner");
+  window.addEventListener("beforeinstallprompt", function(e){
+    e.preventDefault();
+    deferredPrompt = e;
+    banner.classList.add("show");
+  });
+  document.getElementById("installBtn").addEventListener("click", function(){
+    if(!deferredPrompt) return;
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.finally(function(){
+      deferredPrompt = null;
+      banner.classList.remove("show");
+    });
+  });
+  document.getElementById("dismissInstall").addEventListener("click", function(){
+    banner.classList.remove("show");
+  });
+
+  /* =====================================================================
+     9. Navegación por teclado
+  ===================================================================== */
+  window.addEventListener("keydown", function(e){
+    if(e.key === "ArrowRight") goToStage(stageIndex+1);
+    if(e.key === "ArrowLeft") goToStage(stageIndex-1);
+  });
+
+  applyStage(0);
+})();
+</script>
+</body>
+</html>
